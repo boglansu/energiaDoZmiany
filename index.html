@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Audyt instalacji PV i magazynu energii</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <svg class="brand-icon" viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="12" r="4"/>
+        <path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>
+      </svg>
+      <div>
+        <div class="brand-name">PV Audit Suite</div>
+        <div class="brand-sub">Analiza bilansu energetycznego instalacji OZE</div>
+      </div>
+    </div>
+    <div class="topbar-status"><span class="dot"></span> Silnik analityczny v4.2.1</div>
+  </header>
+
+  <main>
+    <!-- Ekran 1: dane wejściowe -->
+    <section id="screen-form" class="screen active">
+      <div class="card">
+        <h1>Dane instalacji</h1>
+        <p class="lead">Wprowadź parametry punktu poboru i istniejącej instalacji. Na ich podstawie zostanie przeprowadzona pełna analiza bilansu produkcji, autokonsumpcji i magazynowania energii.</p>
+
+        <form id="form" novalidate>
+          <div class="grid">
+            <label class="field wide">
+              <span>Adres instalacji</span>
+              <input id="address" type="text" placeholder="ul. Słoneczna 12, 00-001 Warszawa" required>
+            </label>
+
+            <label class="field wide">
+              <span>Numer PPE</span>
+              <input id="ppe" type="text" placeholder="PL0037...  (18 znaków)" required>
+            </label>
+
+            <label class="field">
+              <span>Moc zainstalowanej instalacji</span>
+              <div class="unit"><input id="installed" type="number" min="0" step="0.01" required><em>kW</em></div>
+            </label>
+
+            <label class="field">
+              <span>Moc paneli</span>
+              <div class="unit"><input id="panels" type="number" min="0" step="0.01" required><em>kWp</em></div>
+            </label>
+
+            <label class="field">
+              <span>Moc magazynu</span>
+              <div class="unit"><input id="storagePower" type="number" min="0" step="0.01" required><em>kW</em></div>
+            </label>
+
+            <label class="field">
+              <span>Pojemność magazynu</span>
+              <div class="unit"><input id="storageCap" type="number" min="0" step="0.01" required><em>kWh</em></div>
+            </label>
+
+            <label class="field">
+              <span>Roczna produkcja PV</span>
+              <div class="unit"><input id="yearProd" type="number" min="0" step="1" required><em>kWh</em></div>
+            </label>
+
+            <label class="field">
+              <span>Roczne zapotrzebowanie</span>
+              <div class="unit"><input id="yearNeed" type="number" min="0" step="1" required><em>kWh</em></div>
+            </label>
+          </div>
+
+          <details class="settings">
+            <summary>Ustawienia analizy</summary>
+            <div class="grid">
+              <label class="field">
+                <span>Czas analizy</span>
+                <div class="unit"><input id="duration" type="number" min="0.5" max="60" step="0.5" value="10"><em>min</em></div>
+              </label>
+              <label class="field">
+                <span>Wariant rozbudowy</span>
+                <select id="variant">
+                  <option value="panels">Rozbuduj same panele</option>
+                  <option value="storage">Rozbuduj sam magazyn</option>
+                  <option value="both">Rozbuduj magazyn i panele</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>Rozbudowa paneli</span>
+                <div class="unit"><input id="addPanels" type="number" min="0" step="0.1" placeholder="auto"><em>kWp</em></div>
+              </label>
+              <label class="field">
+                <span>Rozbudowa magazynu</span>
+                <div class="unit"><input id="addStorage" type="number" min="0" step="0.1" placeholder="auto"><em>kWh</em></div>
+              </label>
+            </div>
+          </details>
+
+          <p id="form-error" class="error" hidden>Uzupełnij wszystkie pola.</p>
+
+          <button type="submit" class="btn">Rozpocznij analizę</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- Ekran 2: analiza -->
+    <section id="screen-run" class="screen">
+      <div class="card">
+        <div class="run-head">
+          <div>
+            <h1>Trwa analiza instalacji</h1>
+            <p class="muted" id="run-target"></p>
+          </div>
+          <div class="ring">
+            <svg viewBox="0 0 120 120">
+              <circle class="ring-bg" cx="60" cy="60" r="52"/>
+              <circle class="ring-fg" id="ring" cx="60" cy="60" r="52"/>
+            </svg>
+            <div class="ring-text" id="percent">0%</div>
+          </div>
+        </div>
+
+        <div class="stage-now">
+          <span class="spinner"></span>
+          <span id="stage-label">Inicjalizacja…</span>
+        </div>
+
+        <div class="bar"><div class="bar-fill" id="bar"></div></div>
+        <div class="bar-meta">
+          <span>Etap <b id="stage-num">1</b> z <b id="stage-total">1</b></span>
+          <span>Pozostało: <b id="eta">--:--</b></span>
+        </div>
+
+        <div class="run-body">
+          <ol class="stages" id="stages"></ol>
+
+          <div class="side">
+            <div class="metrics">
+              <div class="metric"><span>Rekordy pomiarowe</span><b id="m-records">0</b></div>
+              <div class="metric"><span>Profile godzinowe</span><b id="m-profiles">0</b></div>
+              <div class="metric"><span>Iteracje symulacji</span><b id="m-iter">0</b></div>
+              <div class="metric"><span>Zbieżność modelu</span><b id="m-conv">0,0%</b></div>
+            </div>
+            <canvas id="chart" width="600" height="180"></canvas>
+          </div>
+        </div>
+
+        <div class="console" id="console"></div>
+      </div>
+    </section>
+
+    <!-- Ekran 3: wynik -->
+    <section id="screen-result" class="screen">
+      <div class="card">
+        <div class="result-badge" id="result-badge">Analiza zakończona</div>
+        <h1 id="result-title"></h1>
+        <p class="lead" id="result-text"></p>
+
+        <div class="recommend" id="result-recommend"></div>
+
+        <div class="summary" id="summary"></div>
+
+        <div class="actions">
+          <button class="btn ghost" id="btn-print" type="button">Drukuj raport</button>
+          <button class="btn" id="btn-again" type="button">Nowa analiza</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot" id="foot" hidden>Raport wygenerowany automatycznie <span id="foot-date"></span></footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
